@@ -30,6 +30,8 @@ export class WasmSectionReader {
             if (sectionType === 0) { //accumulate only custom sections
                 const sectionStart = this.pointer
                 const name = this.readString()
+                if (!/^[a-zA-Z0-9!@#$%^&*_+\-=:\\|\/]+$/.test(name))
+                    continue //skip sections with malformed names
                 length -= this.pointer - sectionStart
                 sections.push({
                     name,
