@@ -1,4 +1,5 @@
-import examples from './example-contracts.json'
+import {xdr} from '@stellar/stellar-sdk'
+import examples from './example-contracts.json' with {type: 'json'}
 import {parseContractMetadata} from '../src/index.js'
 
 describe('Parser', () => {
@@ -7,4 +8,62 @@ describe('Parser', () => {
         const parsed = parseContractMetadata(Buffer.from(wasm, 'base64'))
         expect(parsed).toEqual(expected)
     })
+
+    test('parse spec with type names longer than 60 chars (protocol 30)', () => {
+        const structName = 'LongStructName'.padEnd(120, 'X')
+        const spec = [
+            xdr.ScSpecEntry.scSpecEntryUdtStructV0(new xdr.ScSpecUdtStructV0({
+                doc: '',
+                lib: '',
+                name: structName,
+                fields: [new xdr.ScSpecUdtStructFieldV0({doc: '', name: 'amount', type: xdr.ScSpecTypeDef.scSpecTypeI128()})]
+            })),
+            xdr.ScSpecEntry.scSpecEntryFunctionV0(new xdr.ScSpecFunctionV0({
+                doc: '',
+                name: 'deposit',
+                inputs: [new xdr.ScSpecFunctionInputV0({
+                    doc: '',
+                    name: 'params',
+                    type: xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({name: structName}))
+                })],
+                outputs: []
+            }))
+        ]
+        const wasm = buildWasm({contractspecv0: Buffer.concat(spec.map(e => e.toXdr()))})
+        expect(parseContractMetadata(wasm)).toEqual({
+            structs: {
+                [structName]: {fields: {amount: {type: 'i128'}}}
+            },
+            functions: {
+                deposit: {inputs: [{name: 'params', type: structName}], outputs: []}
+            }
+        })
+    })
 })
+
+/**
+ * Build a minimal WASM binary containing only custom sections
+ * @param {Object<string, Buffer>} customSections
+ * @return {Buffer}
+ */
+function buildWasm(customSections) {
+    const parts = [Buffer.from('0061736d01000000', 'hex')] //magic + version
+    for (const [name, contents] of Object.entries(customSections)) {
+        const payload = Buffer.concat([encodeVarUint32(name.length), Buffer.from(name), contents])
+        parts.push(Buffer.from([0]), encodeVarUint32(payload.length), payload)
+    }
+    return Buffer.concat(parts)
+}
+
+function encodeVarUint32(value) {
+    const bytes = []
+    do {
+        let byte = value & 0x7f
+        value >>>= 7
+        if (value) {
+            byte |= 0x80
+        }
+        bytes.push(byte)
+    } while (value)
+    return Buffer.from(bytes)
+}

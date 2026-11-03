@@ -1,6 +1,6 @@
 {
   "name": "@stellar-expert/contract-wasm-interface-parser",
-  "version": "6.1.1",
+  "version": "6.2.0",
   "description": "Contract interface metadata parser for binary WASM",
   "author": "orbitlens <orbit@stellar.expert>",
   "license": "MIT",
@@ -20,15 +20,15 @@
   },
   "scripts": {
     "prepublishOnly": "rollup -c",
-    "test": "jest"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
   },
   "peerDependencies": {
-    "@stellar/stellar-sdk": ">=17"
+    "@stellar/stellar-sdk": ">=17.4.0"
   },
   "devDependencies": {
     "@rollup/plugin-terser": "1.0.0",
-    "rollup": "4.62.2",
-    "jest": "30.4.2"
+    "jest": "30.4.2",
+    "rollup": "4.62.2"
   },
   "files": [
     "lib",
