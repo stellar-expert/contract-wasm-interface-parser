@@ -26,19 +26,18 @@ export class WasmSectionReader {
         const sections = []
         while (this.pointer < this.data.length) {
             const sectionType = this.readUint8()
-            let length = this.readVarUint32()
+            const length = this.readVarUint32()
+            const sectionEnd = this.pointer + length
             if (sectionType === 0) { //accumulate only custom sections
-                const sectionStart = this.pointer
                 const name = this.readString()
-                if (!/^[a-zA-Z0-9!@#$%^&*_+\-=:\\|\/]+$/.test(name))
-                    continue //skip sections with malformed names
-                length -= this.pointer - sectionStart
-                sections.push({
-                    name,
-                    contents: this.data.subarray(this.pointer, this.pointer + length)
-                })
+                if (/^[a-zA-Z0-9!@#$%^&*_+\-=:\\|\/]+$/.test(name)) { //skip sections with malformed names
+                    sections.push({
+                        name,
+                        contents: this.data.subarray(this.pointer, sectionEnd)
+                    })
+                }
             }
-            this.pointer += length
+            this.pointer = sectionEnd
         }
         return sections
     }

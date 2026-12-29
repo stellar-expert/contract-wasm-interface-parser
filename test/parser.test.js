@@ -39,6 +39,17 @@ describe('Parser', () => {
             }
         })
     })
+
+    test.each(['.debug_loc', 'producers.v1', 'with space', '', '\u0000\u0001'])('skip section with unsupported name "%s" and read the rest', name => {
+        const wasm = buildWasm({before: Buffer.from('a'), [name]: Buffer.from('skipped contents'), after: Buffer.from('b')})
+        expect(parseContractMetadata(wasm)).toEqual({before: 'a', after: 'b'})
+    })
+
+    test('section name length exceeds the section', () => {
+        const malformed = Buffer.from([0, 3, 100, 0x61, 0x62]) //name length is 100 in a section of 3 bytes
+        const wasm = Buffer.concat([buildWasm({before: Buffer.from('a')}), malformed, buildWasm({after: Buffer.from('b')}).subarray(8)])
+        expect(parseContractMetadata(wasm)).toMatchObject({before: 'a', after: 'b'})
+    })
 })
 
 /**
